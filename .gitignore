@@ -1,0 +1,25 @@
+# Environment — never commit real secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# uv manages the venv; uv.lock IS committed (it is the reproducibility guarantee)
+.python-version.local
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

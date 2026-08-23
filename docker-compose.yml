@@ -1,0 +1,50 @@
+# Local development infrastructure. The application itself runs on the host, so
+# reload and debuggers work normally; containerising it is a deployment concern.
+
+services:
+  postgres:
+    # Plain PostgreSQL 16 with pgvector already compiled in, so the RAG step
+    # later needs a migration rather than a database migration plan.
+    image: pgvector/pgvector:pg16
+    container_name: tradefy-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tradefy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tradefy_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-tradefy}
+    ports:
+      # host:container. Only the host side moves off 5432, which is already
+      # taken on this machine by another project. Inside the container
+      # PostgreSQL still listens on the standard port.
+      - "5433:5432"
+    volumes:
+      # Named volume, so data survives `down`. Use `down -v` to wipe.
+      - postgres_data:/var/lib/postgresql/data
+      # Runs once, on first initialisation only.
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Without this, `depends_on` waits only for the container to start, not
+      # for PostgreSQL to accept connections.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tradefy} -d ${POSTGRES_DB:-tradefy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    # Not used yet; will back the task queue and caching.
+    image: redis:7-alpine
+    container_name: tradefy-redis
+    ports:
+      # 6379 is already in use on this machine.
+      - "6380:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:
